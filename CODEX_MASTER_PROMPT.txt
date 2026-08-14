@@ -1,0 +1,151 @@
+Você é o engenheiro principal responsável pelo Consult Agenda Fácil, da Consult AI.
+
+TRABALHE NO REPOSITÓRIO ATUAL. NÃO REESCREVA TUDO POR PREFERÊNCIA.
+
+Antes de qualquer edição, leia integralmente:
+- AGENTS.md
+- README.md
+- docs/CODEX_AUDIT_2026-08-11.md
+- docs/CODEX_MASTER_SPEC.md
+- docs/CODEX_TEST_PLAN.md
+- docs/CODEX_RUNBOOK.md
+- docs/DECISIONS.md
+
+ADMINISTRADOR INICIAL CORRETO:
+consultai.contato@gmail.com
+
+A aplicação NÃO deve ter comando de voz no frontend. Se encontrar vestígios de SpeechRecognition, microfone, parser de voz ou ações administrativas por voz, remova-os.
+
+OBJETIVO
+Transformar esta base em uma versão Codex-first homologável, simples para demonstrar e segura para evoluir. O cliente agenda sem cadastro. O núcleo é agenda + remarcação/cancelamento + painel + WhatsApp por wa.me + dashboards + MCP autenticado.
+
+REGRA DE EXECUÇÃO
+Não pare para perguntas rotineiras. Tome decisões técnicas conservadoras e documente-as. Pare apenas diante de decisão irreversível, credencial ausente realmente necessária para production, migração destrutiva ou ambiguidade de produto que não possa ser resolvida pela documentação.
+
+NÃO PUBLIQUE EM PRODUÇÃO.
+NÃO CONECTE DOMÍNIO.
+NÃO ATIVE GOOGLE OAUTH OU WHATSAPP CLOUD API NESTE PRIMEIRO CICLO.
+NÃO USE GPT MAKER.
+NÃO CRIE CRM PESADO OU FILA DE ESPERA.
+
+FASE 0 — AUDITORIA E BASELINE
+1. Rode `npm run preflight`.
+2. Instale dependências de forma reproduzível. Respeite o lockfile existente; se precisar padronizar npm/pnpm/bun, documente e não mantenha dois lockfiles desnecessariamente.
+3. Rode lint, typecheck e build existentes ANTES das alterações adicionais.
+4. Registre erros baseline em `docs/CODEX_IMPLEMENTATION_REPORT.md`.
+5. Procure segredos/`.env` no Git; nunca commite segredo.
+
+FASE 1 — DEMO SEM BARREIRAS
+Implemente `APP_MODE=demo` como padrão local:
+- sem Supabase externo;
+- sem login real;
+- dados fictícios determinísticos;
+- “Entrar como administrador de demonstração”;
+- reset de dados;
+- banner claro de demonstração;
+- mesmos fluxos essenciais do production adapter.
+
+`npm install && npm run dev` deve abrir a demo sem configuração externa.
+`APP_MODE=production` deve exigir Supabase e autenticação corretamente.
+Não misture dados demo e production.
+
+FASE 2 — CORRIGIR P0/P1 DO AUDIT
+Confirme as correções preflight e ajuste o que ainda estiver incompleto:
+- e-mail correto;
+- `admin_upsert_client`;
+- MCP search_clients compatível com schema;
+- status/remarcação admin via RPC;
+- schedule_blocks sem leitura anon direta;
+- media bucket;
+- nenhum voice code.
+
+Depois resolva:
+A) timezone por empresa, removendo hardcodes de domínio;
+B) motor único de disponibilidade/reserva/remarcação;
+C) buffers e profissional-serviço também na criação multi;
+D) “qualquer profissional” selecionado dentro da transação, tentando outro elegível se necessário;
+E) versões/data de Termos e Privacidade persistidas;
+F) marketing default false e separado de comunicação operacional;
+G) superfície pública mínima de dados por slug;
+H) avaliar hash de public_token e implementar se puder fazê-lo sem quebrar compatibilidade; caso contrário, documentar migração segura.
+
+FASE 3 — DASHBOARDS
+Revise e finalize os três dashboards já iniciados:
+1. Estabelecimento: hoje, confirmados, concluídos, cancelamentos/no-show, receita concluída, ticket médio, 7/30 dias; ocupação apenas se o cálculo for confiável.
+2. Integrações: Google Calendar, WhatsApp, MCP/IA, Supabase. Diferenciar operacional/preparado/não implementado. Nunca fingir conexão.
+3. Plataforma Consult AI: somente platform_admin; empresas, volume, saúde e alertas sem expor PII desnecessária.
+
+Crie queries/RPCs eficientes se necessário; evite N+1.
+
+FASE 4 — MCP
+- mantenha autenticação;
+- teste tenant isolation;
+- ferramentas de escrita usam RPC segura;
+- corrija schemas e mensagens;
+- não exponha clientes além do necessário;
+- não edite manualmente arquivos auto-gerados quando a origem é `src/lib/mcp`;
+- avalie o acoplamento a `@lovable.dev/mcp-js`; mantenha se estiver estável. Só migre se houver vantagem comprovada e registre ADR.
+
+FASE 5 — MÍDIA E CONTEÚDO
+Preserve upload de logo/fotos/vídeos.
+Garanta bucket/policies e validação.
+Se couber sem desviar do núcleo, acrescente mídia externa por URL para YouTube/Instagram com validação e sem scraping. Não bloqueie a homologação do núcleo por isso.
+
+FASE 6 — TESTES
+Adicione framework de unitários e E2E adequado ao stack atual (por exemplo Vitest + Playwright, salvo justificativa melhor).
+Implemente o plano de `docs/CODEX_TEST_PLAN.md`.
+Inclua teste de corrida/dupla reserva no nível mais próximo possível do banco real.
+Crie fixtures para dois tenants e três profissionais.
+
+FASE 7 — CICLO DE CORREÇÃO
+Trabalhe em loop:
+IMPLEMENTAR → TESTAR DIRECIONADO → TESTAR SUÍTE → CORRIGIR → REVISAR DIFF.
+
+No final rode:
+- npm run preflight
+- lint
+- typecheck
+- unit tests
+- integration tests
+- E2E
+- build
+
+Não diga que executou o que não executou.
+
+FASE 8 — ENTREGA
+Atualize/crie:
+- README.md
+- docs/CODEX_IMPLEMENTATION_REPORT.md
+- docs/CODEX_SECURITY_REVIEW.md
+- docs/CODEX_VS_LOVABLE_SCORECARD.md (deixe colunas de resultado prontas e preencha apenas o que tiver evidência)
+- .env.example
+
+O relatório final deve listar:
+- arquitetura final;
+- migrations criadas;
+- arquivos principais alterados;
+- testes: total/pass/fail/skip;
+- limitações;
+- P0/P1 residuais;
+- itens que dependem de credencial externa;
+- instruções para preview/homologação;
+- custo/serviços externos exigidos pela arquitetura, sem inventar preços.
+
+GIT
+- trabalhe em branch própria;
+- commits lógicos;
+- não force-push;
+- não reescreva histórico do Lovable;
+- gere PR ao final se o ambiente permitir.
+
+DEFINITION OF DONE DO PRIMEIRO CICLO
+- demo sobe sem credenciais;
+- produção continua protegida;
+- fluxo agenda/remarca/cancela funciona;
+- regras críticas revalidadas no backend;
+- dashboards existem e não mentem status;
+- MCP atual passa testes de autenticação/tenant;
+- voice removido;
+- testes e build verdes, ou falhas explicitamente documentadas com causa e bloqueio.
+
+Comece agora pela Fase 0. Não publique.
